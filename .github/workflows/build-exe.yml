@@ -1,0 +1,108 @@
+name: Compilar PDF Privado (.exe y Linux)
+
+# Al subir código a main/master, al crear un tag v* (p. ej. v1.1)
+# o manualmente desde la pestaña Actions, GitHub compila el .exe
+# en una máquina Windows y el binario de Linux en una Ubuntu, y los
+# deja como artifacts descargables. Con tag v*, además los adjunta
+# a la Release de ese tag.
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias (app + PyInstaller)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Pruebas del núcleo
+        run: python -m unittest discover -s tests -v
+
+      - name: Compilar el .exe
+        run: python -m PyInstaller --noconfirm --clean pdf-privado.spec
+
+      - name: Subir el .exe como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Privado-exe
+          path: dist/PDF Privado.exe
+          if-no-files-found: error
+
+      - name: Adjuntar el .exe a la Release (solo tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PDF Privado.exe
+          generate_release_notes: true
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Librerías gráficas del sistema para Qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3 libfontconfig1
+
+      - name: Instalar dependencias (app + PyInstaller)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+
+      - name: Pruebas del núcleo
+        run: python -m unittest discover -s tests -v
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Compilar el binario de Linux
+        run: python -m PyInstaller --noconfirm --clean pdf-privado.spec
+
+      - name: Empaquetar binario + .desktop + icono
+        run: |
+          mkdir -p paquete-linux
+          cp "dist/PDF Privado" paquete-linux/
+          chmod +x "paquete-linux/PDF Privado"
+          cp pdf-privado.desktop paquete-linux/
+          cp assets/icono.png paquete-linux/pdf-privado.png
+          cp LICENSE paquete-linux/
+          tar -czf pdf-privado-linux-x86_64.tar.gz -C paquete-linux .
+
+      - name: Subir el paquete de Linux como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PDF-Privado-linux
+          path: pdf-privado-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+      - name: Adjuntar el paquete de Linux a la Release (solo tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pdf-privado-linux-x86_64.tar.gz
+          generate_release_notes: true
+
