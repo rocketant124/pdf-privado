@@ -68,9 +68,11 @@ def fusionar_pdfs(entradas, salida):
     destino = validar_salida(rutas, salida, ".pdf")
 
     escritor = PdfWriter()
+    lectores = []
     try:
         for ruta in rutas:
             lector = PdfReader(ruta)
+            lectores.append(lector)
             if lector.is_encrypted:
                 raise ErrorPDF(
                     f"El PDF '{ruta.name}' está protegido con contraseña. "
@@ -88,6 +90,10 @@ def fusionar_pdfs(entradas, salida):
         raise ErrorPDF(f"No se pudieron fusionar los PDF: {exc}") from exc
     finally:
         escritor.close()
+        # Cerrar también los lectores: en Windows un PDF abierto bloquea
+        # el archivo de entrada hasta que el recolector lo suelta.
+        for lector in lectores:
+            lector.close()
     return destino
 
 
