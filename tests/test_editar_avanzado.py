@@ -12,7 +12,7 @@ from app.core import ErrorPDF, aplicar_edicion, extraer_spans
 
 class PruebasEditarAvanzado(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.dir = Path(self._tmp.name)
         self.pdf = self.dir / "doc.pdf"
         doc = fitz.open()

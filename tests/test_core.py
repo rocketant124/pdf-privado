@@ -57,7 +57,7 @@ def textos_de(ruta):
 
 class PruebasNucleo(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.dir = Path(self._tmp.name)
         self.pdf_a = crear_pdf(
             self.dir / "a.pdf",

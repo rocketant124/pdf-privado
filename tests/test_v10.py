@@ -19,7 +19,7 @@ from app.core import aplicar_edicion, separar_pdf
 
 class TestV10(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.dir = Path(self._tmp.name)
         doc = fitz.open()
         for i in range(8):

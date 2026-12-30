@@ -27,7 +27,7 @@ def _textos(ruta):
 
 class TestV09(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.dir = Path(self._tmp.name)
         doc = fitz.open()
         for i in range(5):

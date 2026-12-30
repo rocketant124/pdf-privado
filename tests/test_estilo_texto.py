@@ -11,7 +11,7 @@ from app.core import aplicar_edicion
 
 class TestEstiloTexto(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.entrada = str(Path(self.tmp.name) / "doc.pdf")
         doc = fitz.open()
         doc.new_page(width=612, height=792)
@@ -22,11 +22,28 @@ class TestEstiloTexto(unittest.TestCase):
         self.tmp.cleanup()
 
     def _aplicar(self, elemento):
+        """Aplica la edición y devuelve los datos de la página ya extraídos.
+
+        El documento se cierra aquí mismo, antes de devolver: en Windows
+        un PDF abierto bloquea el archivo, y devolver la página viva
+        dejaba salida.pdf ocupado al limpiar el temporal en tearDown
+        (los addCleanup corren después de tearDown). Además, la prueba
+        de alineación aplica dos veces sobre el mismo salida.pdf y la
+        segunda escritura chocaba con el documento aún abierto.
+        """
         salida = str(Path(self.tmp.name) / "salida.pdf")
         aplicar_edicion(self.entrada, salida, [elemento])
         doc = fitz.open(salida)
-        self.addCleanup(doc.close)
-        return doc[0]
+        try:
+            pagina = doc[0]
+            encontrados = pagina.search_for("Hola estilo")
+            return {
+                "fuentes": self._fuentes(pagina),
+                "dibujos": len(pagina.get_drawings()),
+                "x_texto": encontrados[0].x0 if encontrados else None,
+            }
+        finally:
+            doc.close()
 
     def _base(self, **extra):
         elemento = {
@@ -42,28 +59,26 @@ class TestEstiloTexto(unittest.TestCase):
                 for linea in b.get("lines", []) for s in linea["spans"]]
 
     def test_negrita(self):
-        pagina = self._aplicar(self._base(negrita=True))
-        self.assertTrue(any("Bold" in f for f in self._fuentes(pagina)))
+        datos = self._aplicar(self._base(negrita=True))
+        self.assertTrue(any("Bold" in f for f in datos["fuentes"]))
 
     def test_cursiva(self):
-        pagina = self._aplicar(self._base(cursiva=True))
+        datos = self._aplicar(self._base(cursiva=True))
         self.assertTrue(any("Italic" in f or "Oblique" in f
-                            for f in self._fuentes(pagina)))
+                            for f in datos["fuentes"]))
 
     def test_negrita_cursiva(self):
-        pagina = self._aplicar(self._base(negrita=True, cursiva=True))
+        datos = self._aplicar(self._base(negrita=True, cursiva=True))
         self.assertTrue(any("Bold" in f and ("Italic" in f or "Oblique" in f)
-                            for f in self._fuentes(pagina)))
+                            for f in datos["fuentes"]))
 
     def test_subrayado_dibuja_linea(self):
-        pagina = self._aplicar(self._base(subrayado=True))
-        self.assertGreaterEqual(len(pagina.get_drawings()), 1)
+        datos = self._aplicar(self._base(subrayado=True))
+        self.assertGreaterEqual(datos["dibujos"], 1)
 
     def test_alineacion_centro_desplaza(self):
-        izquierda = self._aplicar(self._base(alineacion=0))
-        x_izq = izquierda.search_for("Hola estilo")[0].x0
-        centro = self._aplicar(self._base(alineacion=1))
-        x_centro = centro.search_for("Hola estilo")[0].x0
+        x_izq = self._aplicar(self._base(alineacion=0))["x_texto"]
+        x_centro = self._aplicar(self._base(alineacion=1))["x_texto"]
         self.assertGreater(x_centro, x_izq + 20)
 
 

@@ -48,7 +48,7 @@ def rect_visible(pagina, rect_interno):
 
 class PruebasCasosBorde(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
+        self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.dir = Path(self._tmp.name)
         # Imagen asimétrica: franja verde arriba, rojo izq., azul der.
         self.imagen = self.dir / "asym.png"
