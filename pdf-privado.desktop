@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PDF Privado
+Comment=Herramientas PDF que corren en tu computadora, sin subir archivos
+Exec="PDF Privado" %f
+Icon=pdf-privado
+Terminal=false
+Categories=Office;Graphics;
+MimeType=application/pdf;
+StartupWMClass=PDF Privado

@@ -1,0 +1,22 @@
+# Entorno virtual y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Empaquetado con PyInstaller (el .spec sí se versiona)
+build/
+dist/
+*.exe
+
+# Archivos de trabajo / salidas de prueba
+*.pdf
+*.docx
+!docs/*.pdf
+salida/
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,4 @@
+# Dependencias para compilar el .exe (incluye las de la app).
+# Uso: pip install -r requirements-build.txt
+-r requirements.txt
+pyinstaller>=6.0
